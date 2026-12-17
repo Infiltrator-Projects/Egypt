@@ -34,6 +34,22 @@ jobs:
           run-id: ${{ github.event.workflow_run.id }}
           name: egypt-qualified-${{ github.event.workflow_run.head_sha }}
           path: release
+      - name: Prepare rootless release tools on self-hosted Linux
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v gh >/dev/null 2>&1; then
+            root="$(mktemp -d "$RUNNER_TEMP/egypt-gh.XXXXXX")"
+            (cd "$root" && apt-get download gh)
+            packages=("$root"/gh_*.deb)
+            test "${#packages[@]}" -eq 1
+            dpkg-deb -x "${packages[0]}" "$root"
+            test -x "$root/usr/bin/gh"
+            "$root/usr/bin/gh" --version
+            echo "$root/usr/bin" >> "$GITHUB_PATH"
+          fi
+          command -v jq
+          command -v dpkg-deb
       - name: Promote exact qualified bytes
         shell: bash
         run: |
